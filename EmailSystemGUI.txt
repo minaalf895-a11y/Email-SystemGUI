@@ -1,0 +1,239 @@
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.util.*;
+import java.util.List;
+class AccountClass {
+    private String email;
+    private String password;
+    public AccountClass(String email, String password) {
+        this.email = email;
+        this.password = password;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public String getPassword() {
+        return password;
+    }
+}
+class MailItem {
+    private String to;
+    private String from;
+    private String title;
+    private String message;
+
+    public MailItem(String to, String from, String title, String message) {
+        this.to = to;
+        this.from = from;
+        this.title = title;
+        this.message = message;
+    }
+
+    public String getTo() {
+        return to;
+    }
+
+    public String getFrom() {
+        return from;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public String getMessage() {
+        return message;
+    }
+}
+class MailServer {
+    private List<MailItem> items = new ArrayList<>();
+    public void addMailItem(MailItem mail) {
+        items.add(mail);
+    }
+    public List<MailItem> getInbox(String email) {
+        List<MailItem> inbox = new ArrayList<>();
+        for (MailItem item : items) {
+            if (item.getTo().equalsIgnoreCase(email)) {
+                inbox.add(item);
+            }
+        }
+        return inbox;
+    }
+    public void removeMail(MailItem mail) {
+
+        items.remove(mail);
+    }
+}
+public class EmailSystem {
+    private static Map<String, AccountClass> accounts = new HashMap<>();
+    private static MailServer server = new MailServer();
+    private static AccountClass currentUser;
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> {
+            JFrame frame = new JFrame("Email System");
+            frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+            frame.setSize(400, 300);
+
+            JPanel panel = new JPanel(new GridLayout(3, 1, 10, 10));
+            JButton loginButton = new JButton("Login");
+            JButton createAccountButton = new JButton("Create Account");
+            JButton exitButton = new JButton("Exit");
+
+            panel.add(loginButton);
+            panel.add(createAccountButton);
+            panel.add(exitButton);
+
+            frame.add(panel);
+            frame.setVisible(true);
+
+            loginButton.addActionListener(e -> login(frame));
+            createAccountButton.addActionListener(e -> createAccount(frame));
+            exitButton.addActionListener(e -> System.exit(0));
+        });
+    }
+    private static void login(JFrame parent) {
+        JPanel panel = new JPanel(new GridLayout(2, 2, 10, 10));
+        panel.add(new JLabel("Email:"));
+        JTextField emailField = new JTextField();
+        panel.add(emailField);
+        panel.add(new JLabel("Password:"));
+        JPasswordField passwordField = new JPasswordField();
+        panel.add(passwordField);
+        int option = JOptionPane.showConfirmDialog(parent, panel, "Login", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        if (option == JOptionPane.OK_OPTION) {
+            String email = emailField.getText();
+            String password = new String(passwordField.getPassword());
+
+            AccountClass account = accounts.get(email);
+            if (account != null && account.getPassword().equals(password)) {
+                currentUser = account;
+                JOptionPane.showMessageDialog(parent, "Welcome, " + email + "!");
+                showUserMenu(parent);
+            } else {
+                JOptionPane.showMessageDialog(parent, "Invalid login credentials.");
+            }
+        }
+    }
+    private static void createAccount(JFrame parent) {
+        JPanel panel = new JPanel(new GridLayout(2, 2, 10, 10));
+        panel.add(new JLabel("Email:"));
+        JTextField emailField = new JTextField();
+        panel.add(emailField);
+        panel.add(new JLabel("Password:"));
+        JPasswordField passwordField = new JPasswordField();
+        panel.add(passwordField);
+        int option = JOptionPane.showConfirmDialog(parent, panel, "Create Account", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        if (option == JOptionPane.OK_OPTION) {
+            String email = emailField.getText();
+            String password = new String(passwordField.getPassword());
+            if (email == null || email.isBlank()) {
+                JOptionPane.showMessageDialog(parent, "Email cannot be empty.");
+                return;
+            }
+            if (!email.contains("@") || !email.substring(email.indexOf("@")).contains(".")) {
+                JOptionPane.showMessageDialog(parent, "Invalid email format. Please include '@' and a domain like '.com'.");
+                return;
+            }
+            if (accounts.containsKey(email)) {
+                JOptionPane.showMessageDialog(parent, "This email is already registered. Please try another.");
+                return;
+            }
+
+            if (password == null || password.isBlank()) {
+                JOptionPane.showMessageDialog(parent, "Password cannot be empty.");
+                return;
+            }
+            accounts.put(email, new AccountClass(email, password));
+            JOptionPane.showMessageDialog(parent, "Account created successfully!");
+        }
+    }
+    private static void showUserMenu(JFrame parent) {
+        JFrame userMenu = new JFrame("User Menu");
+        userMenu.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        userMenu.setSize(400, 300);
+
+        JPanel panel = new JPanel(new GridLayout(4, 1, 10, 10));
+        JButton sendEmailButton = new JButton("Send Email");
+        JButton readInboxButton = new JButton("Read Inbox");
+        JButton logoutButton = new JButton("Logout");
+
+        panel.add(sendEmailButton);
+        panel.add(readInboxButton);
+        panel.add(logoutButton);
+
+        userMenu.add(panel);
+        userMenu.setVisible(true);
+
+        sendEmailButton.addActionListener(e -> sendEmail(userMenu));
+        readInboxButton.addActionListener(e -> readInbox(userMenu));
+        logoutButton.addActionListener(e -> {
+            currentUser = null;
+            userMenu.dispose();
+            JOptionPane.showMessageDialog(parent, "You have logged out.");
+        });
+    }
+    private static void sendEmail(JFrame parent) {
+        String to;
+        while (true) {
+            to = JOptionPane.showInputDialog(parent, "Enter recipient's email:");
+            if (to == null) { // User clicked Cancel
+                JOptionPane.showMessageDialog(parent, "Email sending canceled.");
+                return;
+            }
+            if (to.isBlank() || !accounts.containsKey(to)) {
+                JOptionPane.showMessageDialog(parent, "Please enter a valid recipient's email.");
+            } else {
+                break;
+            }
+        }
+        String title = JOptionPane.showInputDialog(parent, "Enter email title.");
+        if (title == null) {
+            JOptionPane.showMessageDialog(parent, "Email sending canceled.");
+            return;
+        }
+        String message = JOptionPane.showInputDialog(parent, "Enter email message.");
+        if (message == null) {
+            JOptionPane.showMessageDialog(parent, "Email sending canceled.");
+            return;
+        }
+        MailItem mail = new MailItem(to, currentUser.getEmail(), title, message);
+        server.addMailItem(mail);
+        JOptionPane.showMessageDialog(parent, "Email sent to " + to + "!");
+    }
+    private static void readInbox(JFrame parent) {
+        List<MailItem> inbox = server.getInbox(currentUser.getEmail());
+        if (inbox.isEmpty()) {
+            JOptionPane.showMessageDialog(parent, "Your inbox is empty.");
+            return;
+        }
+        StringBuilder inboxMessages = new StringBuilder();
+        for (int i = 0; i < inbox.size(); i++) {
+            MailItem mail = inbox.get(i);
+            inboxMessages.append(i + 1).append(". From: ").append(mail.getFrom())
+                    .append(", Title: ").append(mail.getTitle()).append("\n");
+        }
+        String choice = JOptionPane.showInputDialog(parent, "Your Inbox:\n" + inboxMessages + "\nEnter email number to read:");
+        if (choice == null || choice.isBlank()) {
+            return;
+        }
+        try {
+            int index = Integer.parseInt(choice) - 1;
+            if (index >= 0 && index < inbox.size()) {
+                MailItem selectedMail = inbox.get(index);
+                JOptionPane.showMessageDialog(parent, "From: " + selectedMail.getFrom() +
+                        "\nTitle: " + selectedMail.getTitle() +
+                        "\nMessage: " + selectedMail.getMessage());
+                server.removeMail(selectedMail);
+            } else {
+                JOptionPane.showMessageDialog(parent, "Invalid selection.");
+            }
+        } catch (NumberFormatException e) {
+            JOptionPane.showMessageDialog(parent, "Invalid input.");
+        }
+    }
+}
+
